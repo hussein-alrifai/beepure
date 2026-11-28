@@ -12,3 +12,6 @@ All storefront features from v0.1, plus optional Supabase catalogue, inventory, 
 
 ## Limits
 No production checkout, payment, shipping, stock reservations/decrements, rate limiting, customer registration, or verified live database testing. Stock is an availability hint per line, not a guarantee across multiple lines. Product images remain illustrations. Custom nuts and sizes are provisional. The storefront falls back to local preview when unconfigured. Supabase JS is loaded from a CDN; network access required for connected mode. Do not publish as a live commercial shop.
+
+## V0.3 upgrade
+Existing v0.2 database: run migration-v03.sql once; do not rerun schema.sql or seed.sql. Fresh project: run schema.sql, seed.sql, migration-v03.sql in that order. Preserve your existing config.js values. Upload HTML, JS, CSS and image files. Create a test customer in Authentication > Users; no public signup yet. Sign in at account.html, submit a fictional order with a region, check the history, then update status and delivery rates as staff. Verify a second test customer cannot see the first customer's orders. Legacy v0.2 orders remain staff-only because ownership cannot be inferred. Delivery rates and coverage are examples, not verified. No live payments, delivery, stock deduction or production readiness. JS syntax checked; live database/browser tests pending.

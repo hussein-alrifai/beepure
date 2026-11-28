@@ -1,0 +1,23 @@
+// Preserve the offline prototype; use server prices and active inventory when connected.
+(async()=>{
+ if(!window.bp)return;
+ const notice=$('products'); notice.setAttribute('aria-busy','true');
+ const {data,error}=await bp.from('bp_products').select('*,bp_variants(*)').eq('active',true);
+ notice.removeAttribute('aria-busy');
+ if(error){$('checkout').onsubmit=e=>{e.preventDefault();$('result').textContent='Database unavailable. No order submitted.'};document.querySelector('[data-t=demo]').textContent='Database unavailable — offline preview only.';return;}
+ const variants=new Map(data.map(p=>[p.id,p.bp_variants.filter(v=>v.stock>0).sort((a,b)=>parseFloat(a.size)-parseFloat(b.size))]));
+ products.splice(0,products.length,...data.filter(p=>variants.get(p.id).length).map(p=>[p.id,p.name_en,p.name_ar,p.category,'',1,p.description_en,p.description_ar]));
+ const original=sizes; sizes=p=>variants.has(p[0])?variants.get(p[0]).map(v=>[v.size,v.price_cents/100]):original(p);
+ // Escape administrator-entered catalogue text before legacy HTML rendering.
+ 
+ en.demo='Connected test catalogue — no payment or fulfilment.';ar.demo='كتالوج تجريبي متصل — لا دفع أو توصيل.';
+ en.previewOrder='Submit test order';ar.previewOrder='إرسال طلب تجريبي';
+ en.paymentNotice='Test orders only. Use fictional delivery details. Whish Money is not connected.';ar.paymentNotice='طلبات تجريبية فقط. استخدم بيانات وهمية. الدفع غير متصل.';
+ en.subtotal='Test subtotal (delivery not included)';ar.subtotal='المجموع التجريبي دون التوصيل';
+ cart=cart.filter(x=>variants.get(x.id)?.some(v=>v.size===x.size)).map(x=>({...x,price:(variants.get(x.id).find(v=>v.size===x.size).price_cents+(x.custom?({'250 g':165,'500 g':300,'1 kg':570}[x.size]||300):0))/100}));save();render();
+ function updateSizes(){const p=products.find(p=>p[0]===$('base').value);$('customSize').innerHTML=p?sizes(p).map(([s])=>`<option>${safe(s)}</option>`).join(''):'';}
+ const oldRender=render;render=()=>{oldRender();if(!$('base').value&&$('base').options.length)$('base').selectedIndex=0;updateSizes()};$('base').onchange=updateSizes;render();
+ $('builder').onsubmit=e=>{e.preventDefault();const id=$('base').value,size=$('customSize').value,nuts=[...document.querySelectorAll('#nuts input:checked')].map(x=>+x.value),message=$('message').value.trim(),v=variants.get(id)?.find(v=>v.size===size);if(!v||!nuts.length)return alert(t('selectNuts'));const extra={'250 g':165,'500 g':300,'1 kg':570}[size]||300;add({id,custom:true,size,nuts,message,key:JSON.stringify([id,size,nuts,message]),price:(v.price_cents+extra)/100})};
+ $('checkout').onsubmit=async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{const {data:{session}}=await bp.auth.getSession();if(!session){$('result').textContent='Sign in with a test account to submit sandbox orders.';return;}const {data,error}=await bp.rpc('bp_test_order',{p_customer:$('customer').value,p_phone:$('phone').value,p_address:$('address').value,p_items:cart.map(({id,size,qty,custom,nuts,message})=>({id,size,qty,custom:!!custom,nuts:nuts||[],message:message||''}))});if(error)throw error;cart=[];save();$('result').textContent='TEST ORDER SAVED: '+data+' — no payment or delivery.';}catch(e){$('result').textContent=e.message||'Test submission failed';}finally{btn.disabled=false;}};
+ const link=document.createElement('a');link.href='admin.html';link.textContent='Test account sign-in';link.style.textDecoration='underline';$('checkout').prepend(link);
+})().catch(console.error);

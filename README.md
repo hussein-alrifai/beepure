@@ -1,6 +1,14 @@
-# BEEPURE storefront V0.1
-Open index.html locally or upload all files to a Vercel project with Framework Preset Other, no build command, and root/output directory containing index.html. No dependencies or environment variables.
+# BEEPURE v0.2 — connected sandbox
+All storefront features from v0.1, plus optional Supabase catalogue, inventory, sandbox orders and authenticated staff portal. No real payment or delivery. Use invented customer data only. Never expose a service-role key.
 
-Implemented: responsive storefront, English/Arabic with RTL, six catalogue items plus custom honey builder, category filters, basket and quantities, local basket persistence, demo checkout preview. No real orders, payments, database, or admin dashboard. No customer data is transmitted or stored by the checkout. Product images are illustrative SVGs; hero uses cropped user-provided packaging screenshot. Prices, sizes, nuts and product descriptions are provisional. Replace logo, photos and confirmed product details before publication. Do not launch commercially until delivery, legal labels, allergy notices, merchant onboarding and server-side payment verification are completed.
+## Setup
+1. Create a **new** dedicated Supabase project. Do not reuse Eatable.
+2. In SQL Editor run `schema.sql` once, then `seed.sql` once. Sample products, prices and stock are fictional.
+3. Authentication > Users: create two test users (staff and customer) with distinct emails/passwords. Copy the staff user's UUID. In SQL Editor run `insert into public.bp_admins(user_id) values ('PASTE-STAFF-UUID-HERE');` with the actual UUID.
+4. In config.js enter the project's URL and public publishable (or legacy anon) key. Leave the service role private. Disable public signups in Authentication settings while testing.
+5. Upload all files to the same Vercel project, root `./`, framework Other, no build step. SQL and README are setup files; do not include them in public deployment if not needed.
+6. Open /admin.html, sign in as staff, change a price and stock, then open the shop in a separate browser/private window to confirm changes. Sign in through /admin.html as the test customer in that window; return to storefront, add an item and submit with invented customer details. Staff can view and update test order status.
+7. Verify a non-admin cannot view or update orders and cannot change products; unauthenticated visitors cannot submit test orders.
 
-Next: Supabase schema, authenticated admin, server-validated inventory/prices, order storage, Whish merchant integration, delivery zones and policies. Keep merchant secrets server-side. Never treat a client callback or screenshot as payment proof.
+## Limits
+No production checkout, payment, shipping, stock reservations/decrements, rate limiting, customer registration, or verified live database testing. Stock is an availability hint per line, not a guarantee across multiple lines. Product images remain illustrations. Custom nuts and sizes are provisional. The storefront falls back to local preview when unconfigured. Supabase JS is loaded from a CDN; network access required for connected mode. Do not publish as a live commercial shop.

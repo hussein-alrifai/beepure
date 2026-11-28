@@ -1,0 +1,24 @@
+-- Sample catalogue and stock for testing only.
+begin;
+insert into public.bp_products(id,name_en,name_ar,category,description_en,description_ar) values ('oak','Oak Honey','عسل السنديان','pure','Deep, rich character.','نكهة غنية وعميقة.');
+insert into public.bp_variants values ('oak','250 g',825,20);
+insert into public.bp_variants values ('oak','500 g',1500,20);
+insert into public.bp_variants values ('oak','1 kg',2850,20);
+insert into public.bp_products(id,name_en,name_ar,category,description_en,description_ar) values ('wild','Wildflower Honey','عسل الأزهار البرية','pure','A floral honey selection.','عسل بطابع زهري.');
+insert into public.bp_variants values ('wild','250 g',715,20);
+insert into public.bp_variants values ('wild','500 g',1300,20);
+insert into public.bp_variants values ('wild','1 kg',2470,20);
+insert into public.bp_products(id,name_en,name_ar,category,description_en,description_ar) values ('orange','Orange Blossom Honey','عسل زهر الليمون','pure','A fragrant blossom honey.','عسل عطري من الأزهار.');
+insert into public.bp_variants values ('orange','250 g',770,20);
+insert into public.bp_variants values ('orange','500 g',1400,20);
+insert into public.bp_variants values ('orange','1 kg',2660,20);
+insert into public.bp_products(id,name_en,name_ar,category,description_en,description_ar) values ('comb','Natural Honeycomb','شمع العسل الطبيعي','hive','Honey in its natural comb.','العسل في شمعه الطبيعي.');
+insert into public.bp_variants values ('comb','250 g',1200,20);
+insert into public.bp_variants values ('comb','500 g',2280,20);
+insert into public.bp_products(id,name_en,name_ar,category,description_en,description_ar) values ('propolis','Propolis','العكبر','hive','A product from the hive.','من منتجات الخلية.');
+insert into public.bp_variants values ('propolis','100 g',1000,20);
+insert into public.bp_variants values ('propolis','200 g',1900,20);
+insert into public.bp_products(id,name_en,name_ar,category,description_en,description_ar) values ('pollen','Bee Pollen','حبوب اللقاح','hive','Discover another treasure of the hive.','اكتشف كنزاً آخر من الخلية.');
+insert into public.bp_variants values ('pollen','100 g',800,20);
+insert into public.bp_variants values ('pollen','200 g',1520,20);
+commit;

@@ -1,0 +1,9 @@
+BEEPURE V0.11 — Official branding update
+Requires V0.10 (including V0.8.1 and V0.9).
+1. Back up your GitHub repository. Extract this ZIP and upload all contents except INSTALL.txt into the same root as index.html. Replace the nine HTML files and app.js. Preserve directory structure for assets/.
+2. From the designer's ORIGINAL BEEPURE_Website_Assets.zip, extract 01_Fonts/ directly into the repository root (next to index.html). Only the Marcellus and Montserrat WOFF2 files are required; keep their original folder names and OFL licences. They are not duplicated in this update. The site uses Georgia/Arial fallbacks until those fonts are present.
+3. Do not overwrite config.js, style.css, community.css, connected.js, db.js, admin.js, payments.js, account.js, finance.js, extras.js, auth-tools.js, community.js, moderation.js, or vercel.json. No database migration is required.
+4. Commit to GitHub and check Vercel deployment. Test the store on desktop/mobile and Arabic/English; test staff login and both payment methods in sandbox.
+5. The supplied photos are packaging mockups and not individual product photos. Existing product images stay unchanged. Upload real product images via staff portal when available.
+6. Search indexing remains disabled. Social sharing image is included; use an absolute og:image URL after the final domain is known.
+Verification: HTML IDs and script paths preserved, local image and link paths verified, app.js syntax checked. Live Supabase and browser checkout not verified. Existing policies remain drafts.

@@ -1,8 +1,8 @@
-BEEPURE V0.8.1 — Editable net weights
-1. Back up your BEEPURE database. Run migration-v081.sql once in Supabase SQL Editor after V0.8.
-2. Replace only admin.html, admin.js, connected.js in the GitHub repository. Do not overwrite config.js. Wait for automatic Vercel deployment.
-3. Refresh admin.html, sign in, open Catalogue & inventory, change 1000 to 900 and click Save size. Verify storefront and custom builder after refresh.
-4. Add arbitrary whole gram sizes (1–99999 g). 1000 g displays as 1 kg. Stock is number of units. Prices remain USD cents. Existing nut surcharges are preserved on rename; new variants use the prior default $3 (250 g $1.65, 1 kg $5.70).
-5. Duplicate sizes are rejected; pending reserved test orders must be completed or cancelled before correcting their weight. Completed/cancelled order snapshots and stock history are preserved.
-6. Existing browser baskets containing the old weight are filtered on refresh; add the corrected product again. No payment, QR or passport changes.
-Checks: JavaScript syntax checked; live Supabase migration and browser testing required.
+BEEPURE V0.9 — targeted update for V0.8.1
+1. Run migration-v09.sql once in Supabase SQL Editor AFTER migration-v081.sql.
+2. Upload the six HTML/JS files in this folder to the existing GitHub repository root. Do not upload SQL or README to the public site. Keep config.js unchanged. Vercel deploys if GitHub is connected.
+3. Sign in as staff, open the Whish sandbox requests page from admin.html, enable sandbox requests and save. Use an isolated test project with fictional details only.
+4. Sign in with a separate test customer. Add a product (including edited 900 g sizes if available), open basket, enter fictional delivery data and click Submit sandbox Whish request. Pending requests do not reserve inventory. Maximum five requests per account per 24 hours.
+5. Staff opens payments.html, reviews the request, enters a fictional unique TEST- reference and clicks Simulate verification. The existing test-order function validates stock and prices and deducts stock atomically. If the quote changed, cancel and recreate. The customer owns the resulting test order. No real payment status is recorded.
+6. Test cancellation before simulation (no inventory change), duplicate reference rejection, cancellation of resulting test order (inventory restored), and expired request rejection (24 hours; status evaluated on access, no background scheduler). Disable sandbox requests afterwards.
+Limitations: no Whish API or actual payment collection/verification; no automatic emails, refunds, background expiry, or real revenue reporting. UI labels on the new page are primarily English. Existing finance reports still treat completed orders as test sales. No QR/passport changes. JS syntax and archive checks only; live SQL and browser tests required. No real customer details or money.

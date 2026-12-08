@@ -1,6 +1,6 @@
 // Preserve the offline prototype; use server prices and active inventory when connected.
 (async()=>{
- if(!window.bp){$('region').required=false;$('region').disabled=true;return;}
+ if(!window.bp){$('region').disabled=true;$('checkout').onsubmit=e=>{e.preventDefault();$('result').textContent='Ordering is currently unavailable.';};$('checkout').querySelector('button:not([type]),button[type=submit]').disabled=true;return;}
  $('checkout').onsubmit=e=>{e.preventDefault();$('result').textContent='Connecting to database…';};
  const delivery=await bp.from('bp_delivery').select('*').eq('active',true).order('name_en');
  if(delivery.error){$('result').textContent=delivery.error.message;return;}
@@ -48,7 +48,11 @@
  const updatePaymentHelp=()=>{paymentHelp.textContent=method.value==='whish'?'Whish Pay Me: wait for confirmation, then use the exact USD amount and your order number. / انتظر التأكيد ثم حوّل المبلغ بالدولار مع رقم الطلب.':'Cash on delivery: pay the confirmed total when your order arrives. / ادفع المبلغ عند استلام الطلب.'};method.addEventListener('change',updatePaymentHelp);updatePaymentHelp();
  }
  en.footer='From Lebanon, with care. Manual Whish and cash on delivery when enabled.';ar.footer='من لبنان، بعناية. الدفع عبر Whish أو عند الاستلام عند تفعيلهما.';
- en.demo=settings?.live&&settings.enabled?'Order online — staff confirmation required.':'Sandbox preview — do not send money.';ar.demo=settings?.live&&settings.enabled?'الطلب عبر الموقع بعد تأكيد الفريق.':'نسخة تجريبية — لا ترسل الأموال.';
+ const commercial=!!(settings?.live&&settings.enabled&&method.options.length);
+ const sandbox=!!(settings?.enabled&&!settings.live&&method.options.length);
+ en.demo=commercial?'Order online — staff confirmation required.':sandbox?'Sandbox preview — do not send money.':'Ordering is currently unavailable.';
+ ar.demo=commercial?'الطلب عبر الموقع بعد تأكيد الفريق.':sandbox?'نسخة تجريبية — لا ترسل الأموال.':'الطلب غير متاح حالياً.';
+ en.preview=commercial?'Lebanon · Since 1995':sandbox?'Store preview':'Catalogue';ar.preview=commercial?'لبنان · منذ ١٩٩٥':sandbox?'نسخة تجريبية':'الكتالوج';
  en.previewOrder='Submit order request';ar.previewOrder='إرسال طلب';en.paymentNotice='Staff confirms availability before payment. Do not transfer until instructed.';ar.paymentNotice='انتظر تأكيد الطلب قبل التحويل.';en.subtotal='Subtotal (delivery not included)';ar.subtotal='المجموع دون التوصيل';render();
  if(!settings?.enabled||!method.options.length){if(submit)submit.disabled=true;$('result').textContent='Ordering is currently unavailable.';}
  function deliveryAddress(){const address=$('address').value.trim(),note=$('deliveryNote').value.trim();const combined=address+(note?'\nDelivery instructions / تعليمات التوصيل: '+note:'');if(combined.length>500)throw Error('Address and instructions must be at most 500 characters / الحد ٥٠٠ حرف');return combined;}

@@ -1,2 +1,3 @@
 User-agent: *
-Disallow: /
+Allow: /
+# Prelaunch: HTML and HTTP noindex directives remain active.

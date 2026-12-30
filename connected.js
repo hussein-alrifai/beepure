@@ -11,7 +11,7 @@
 
  function regionOptions(){const selected=$('region').value;$('region').replaceChildren(new Option(lang==='ar'?'اختر المنطقة':'Select region',''));for(const r of regions)$('region').add(new Option((lang==='ar'?r.name_ar:r.name_en)+' · '+money(r.fee_cents/100),r.id));$('region').value=selected;}
  let quoteSeq=0,quoteTimer;
- function basketPayload(){return cart.map(({id,size,qty,custom,nuts,message})=>({id,size,qty,custom:!!custom,nuts:nuts||[],message:message||''}));}
+ function basketPayload(){return cart.map(({id,size,qty,custom,nuts,message,propolis_grams})=>({id,size,qty,custom:!!custom,nuts:nuts||[],message:message||'',...(propolis_grams!=null?{propolis_grams}:{})}));}
  function quote(){const seq=++quoteSeq;clearTimeout(quoteTimer);const r=regions.find(r=>r.id===$('region').value),now=Date.now(),threshold=site?.free_delivery_cents||0,active=threshold>0&&(!site.delivery_starts_at||Date.parse(site.delivery_starts_at)<=now)&&(!site.delivery_ends_at||Date.parse(site.delivery_ends_at)>now);$('deliveryCampaign').textContent=active?(lang==='ar'?'توصيل مجاني للطلبات بعد الخصم من ':'Free delivery on merchandise after discounts from ')+money(threshold/100):'';const out=$('deliveryQuote');out.textContent=r?(lang==='ar'?'تقدير قبل الخصومات: ':'Estimate before discounts: ')+money(total()+r.fee_cents/100):'';if(!r||!cart.length)return;quoteTimer=setTimeout(async()=>{try{const session=await bp.auth.getSession();if(seq!==quoteSeq||!session.data?.session)return;const {data,error}=await bp.rpc('bp_preview_v18',{p_items:basketPayload(),p_region:r.id,p_code:$('promo').value});if(seq!==quoteSeq)return;if(error){out.textContent=error.message;return;}out.textContent=(lang==='ar'?'المجموع: ':'Quoted total: ')+money(data.total_cents/100)+' · '+(lang==='ar'?'التوصيل: ':'Delivery: ')+money(data.delivery_cents/100)+' · '+(lang==='ar'?'الخصم: ':'Discount: ')+money(data.discount_cents/100);}catch(e){if(seq===quoteSeq)out.textContent='Quote unavailable / السعر غير متاح';}},300);}
  $('promo').addEventListener('input',quote);
  $('region').onchange=quote;regionOptions();
@@ -20,13 +20,16 @@
  const original=sizes; sizes=p=>variants.has(p[0])?variants.get(p[0]).map(v=>[v.size,v.price_cents/100]):original(p);
  const inGrams=s=>s==='1 kg'?1000:parseInt(s,10);
  function reconcileCart(){
-  const used=new Map(), before=JSON.stringify(cart);
+  const used=new Map(), propUsed=new Map(), before=JSON.stringify(cart);
   cart=cart.flatMap(x=>{
    const v=variants.get(x.id)?.find(v=>v.size===x.size);
    if(!v||!Number.isInteger(x.qty)||x.qty<1|| (x.custom&&(!Array.isArray(x.nuts)||!x.nuts.length||!x.nuts.every(n=>(window.bpAllowedNuts||[0,1,2,3]).includes(n)))))return [];
-   const key=JSON.stringify([x.id,x.size]),remaining=Math.max(0,v.stock-(used.get(key)||0)),qty=Math.min(x.qty,remaining,20);
+   const key=JSON.stringify([x.id,x.size]),remaining=Math.max(0,Math.min(v.stock,20)-(used.get(key)||0));let qty=Math.min(x.qty,remaining,20),line=x;
+   const c=bpPropolis(x.id);
+   if(c){const left=Number(c.stock_grams)-(propUsed.get(x.id)||0);line=bpPropolisInfo(x.id,v,x.propolis_grams,left);if(!line||x.custom)return [];qty=Math.min(qty,Math.floor(left/x.propolis_grams));if(qty>0)propUsed.set(x.id,(propUsed.get(x.id)||0)+qty*x.propolis_grams);}
+   else if(x.propolis_grams!=null)return [];
    if(!qty)return [];used.set(key,(used.get(key)||0)+qty);
-   return [{...x,qty,price:(v.price_cents+(x.custom?(v.custom_extra_cents??300):0))/100}];
+   return [{...line,qty,price:c?line.price:(v.price_cents+(x.custom?(v.custom_extra_cents??300):0))/100}];
   });
   const changed=before!==JSON.stringify(cart);
   save();
@@ -36,12 +39,13 @@
   if(inventoryLoading)return false;inventoryLoading=true;
   notice.setAttribute('aria-busy','true');
   try{
-   const {data,error}=await bp.from('bp_products').select('*,bp_variants(*)').eq('active',true);
+   const {data,error}=await bp.from('bp_products').select('*,bp_variants(*),bp_propolis_settings(*)').eq('active',true);
    if(error||!Array.isArray(data))throw error||Error('Catalogue unavailable');
    data.sort((a,b)=>Number(b.id===site?.featured_id)-Number(a.id===site?.featured_id)||a.id.localeCompare(b.id));
    for(const p of data)p.bp_variants=(p.bp_variants||[]).sort((a,b)=>inGrams(a.size)-inGrams(b.size));
    const signature=JSON.stringify(data);if(signature===catalogueSignature)return true;catalogueSignature=signature;
-   variants.clear();for(const p of data)variants.set(p.id,p.bp_variants.filter(v=>v.stock>0));
+   window.bpPropolisSettings=new Map(data.map(p=>[p.id,Array.isArray(p.bp_propolis_settings)?p.bp_propolis_settings[0]:p.bp_propolis_settings]));
+   variants.clear();for(const p of data)variants.set(p.id,p.bp_variants.filter(v=>v.stock>0&&(!bpPropolis(p.id)||bpPropolisMax(p.id,v)>0)));
    window.bpStock=new Map(data.map(p=>[p.id,p.bp_variants]));
    products.splice(0,products.length,...data.map(p=>[p.id,p.name_en,p.name_ar,p.category,'',1,p.description_en,p.description_ar,p.photo_path&&/^[a-z0-9-]+\/(?:[a-f0-9-]+)\.(jpg|png|webp)$/.test(p.photo_path)?bp.storage.from('bp-catalogue').getPublicUrl(p.photo_path).data.publicUrl:(['oak','wild','orange','comb','propolis','pollen'].includes(p.id)?null:'product-placeholder.svg')]));
    if(!initial){reconcileCart();render();if($('productDetail').open)$('productDetail').close();}
@@ -59,7 +63,7 @@
  reconcileCart();render();
  function updateSizes(){const p=products.find(p=>p[0]===$('base').value);$('customSize').innerHTML=p?sizes(p).map(([s])=>`<option>${safe(s)}</option>`).join(''):'';$('builder').querySelector('button[type=submit],button:not([type])').disabled=!$('customSize').options.length;}
  const oldRender=render;render=()=>{oldRender();regionOptions();quote();if(!$('base').value&&$('base').options.length)$('base').selectedIndex=0;updateSizes()};$('base').onchange=updateSizes;render();
- $('builder').onsubmit=e=>{e.preventDefault();const id=$('base').value,size=$('customSize').value,nuts=[...document.querySelectorAll('#nuts input:checked')].map(x=>+x.value),message=$('message').value.trim(),v=variants.get(id)?.find(v=>v.size===size);if(!v||!nuts.length||nuts.some(n=>!(window.bpAllowedNuts||[0,1,2,3]).includes(n)))return alert(t('selectNuts'));const extra=v.custom_extra_cents??300;add({id,custom:true,size,nuts,message,key:JSON.stringify([id,size,nuts,message]),price:(v.price_cents+extra)/100})};
+ $('builder').onsubmit=e=>{e.preventDefault();const id=$('base').value,size=$('customSize').value,nuts=[...document.querySelectorAll('#nuts input:checked')].map(x=>+x.value),message=$('message').value.trim(),v=variants.get(id)?.find(v=>v.size===size);if(!v||bpPropolis(id)||!nuts.length||nuts.some(n=>!(window.bpAllowedNuts||[0,1,2,3]).includes(n)))return alert(t('selectNuts'));const extra=v.custom_extra_cents??300;add({id,custom:true,size,nuts,message,key:JSON.stringify([id,size,nuts,message]),price:(v.price_cents+extra)/100})};
  const paymentHeading=$('checkout').querySelector('.payment strong');if(paymentHeading)paymentHeading.textContent='Payment / الدفع';
  const options=await bp.rpc('bp_manual_options');
  const settings=options.error?null:options.data;

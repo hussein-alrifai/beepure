@@ -33,7 +33,7 @@
   area.append(shareTools(p));const list=related(p);if(!list.length)return;
   area.append(make('h3',tr('You may also like','قد يعجبك أيضاً')));
   const grid=make('div',undefined,'bp-related');
-  for(const item of list){const a=make('a',undefined,'bp-related-card');a.href=urlFor(item[0]);const img=make('img');img.src=item[8]||item[0]+'.svg';img.alt='';img.loading='lazy';const prices=(window.bpStock?.get(item[0])||[]).map(v=>v.price_cents/100);a.append(img,make('strong',pname(item)),make('small',sizes(item).length&&prices.length?tr('From ','ابتداءً من ')+money(Math.min(...prices)):tr('Out of stock','نفد المخزون')));grid.append(a);}
+  for(const item of list){const a=make('a',undefined,'bp-related-card');a.href=urlFor(item[0]);const img=make('img');img.src=item[8]||item[0]+'.svg';img.alt='';img.loading='lazy';const prices=(window.bpStock?.get(item[0])||[]).map(v=>bpStartPrice(item[0],v));a.append(img,make('strong',pname(item)),make('small',sizes(item).length&&prices.length?tr('From ','ابتداءً من ')+money(Math.min(...prices)):tr('Out of stock','نفد المخزون')));grid.append(a);}
   area.append(grid);
  }
  root.addEventListener('click',e=>{const id=e.target.closest('[data-detail]')?.dataset.detail;if(id)renderDetail(id);});
